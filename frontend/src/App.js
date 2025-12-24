@@ -16,4 +16,4 @@ function App() {
   );
 }
 
-export export default App;
+export default App;
