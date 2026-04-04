@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Hero3D from '../components/Hero3D';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -6,7 +6,8 @@ import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Badge } from '../components/ui/badge';
 import { Github, Linkedin, Instagram, Mail, MapPin, Phone, ExternalLink, Code2, Database, Server } from 'lucide-react';
-import { profileData, skills, projects } from '../utils/mock';
+import { profileData as mockProfile, skills as mockSkills, projects as mockProjects } from '../utils/mock';
+import { getProfile, getImages, getSkills, getProjects } from '../utils/api';
 import { useToast } from '../hooks/use-toast';
 
 const Portfolio = () => {
@@ -16,6 +17,55 @@ const Portfolio = () => {
     email: '',
     message: ''
   });
+
+  // Portfolio data – fetched from backend, falling back to mock data
+  const [profileData, setProfileData] = useState(mockProfile);
+  const [skills, setSkills] = useState(mockSkills);
+  const [projects, setProjects] = useState(mockProjects);
+
+  useEffect(() => {
+    // Fetch profile
+    getProfile()
+      .then((data) => {
+        if (data && data.name) {
+          setProfileData((prev) => ({
+            ...prev,
+            name: data.name || prev.name,
+            title: data.title || prev.title,
+            experience: data.experience || prev.experience,
+            bio: data.bio || prev.bio,
+            email: data.email || prev.email,
+            phone: data.phone || prev.phone,
+            location: data.location || prev.location,
+            socialLinks: {
+              github: data.github || prev.socialLinks.github,
+              linkedin: data.linkedin || prev.socialLinks.linkedin,
+              instagram: data.instagram || prev.socialLinks.instagram,
+            },
+          }));
+        }
+      })
+      .catch(() => {});
+
+    // Fetch uploaded images for the 3D carousel
+    getImages()
+      .then((imgs) => {
+        if (imgs && imgs.length > 0) {
+          setProfileData((prev) => ({ ...prev, images: imgs.map((img) => img.url) }));
+        }
+      })
+      .catch(() => {});
+
+    // Fetch skills
+    getSkills()
+      .then((data) => { if (data && data.length > 0) setSkills(data); })
+      .catch(() => {});
+
+    // Fetch projects
+    getProjects()
+      .then((data) => { if (data && data.length > 0) setProjects(data); })
+      .catch(() => {});
+  }, []);
 
   const handleInputChange = (e) => {
     setFormData({
